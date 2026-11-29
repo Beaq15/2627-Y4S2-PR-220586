@@ -37,6 +37,9 @@ public:
 	int32 AddItem(UItemDefinition* Definition, int32 Count = 1);
 
 	UFUNCTION(BlueprintCallable, Category = "Inventory")
+	int32 AddItemByTag(FGameplayTag ItemTag, int32 Count = 1);
+
+	UFUNCTION(BlueprintCallable, Category = "Inventory")
 	int32 RemoveItem(FGameplayTag ItemTag, int32 Count = 1);
 
 	UFUNCTION(BlueprintPure, Category = "Inventory")

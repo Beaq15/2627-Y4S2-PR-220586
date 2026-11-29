@@ -3,6 +3,8 @@
 
 #include "InventoryComponent.h"
 #include "ItemDefinition.h"
+#include "ItemRegistrySubsystem.h"
+#include "GameEventSubsystem.h"
 
 // Sets default values for this component's properties
 UInventoryComponent::UInventoryComponent()
@@ -68,9 +70,27 @@ int32 UInventoryComponent::AddItem(UItemDefinition* Definition, int32 Count)
 	const int32 Added = Count - Remaining;
 
 	if (Added > 0)
+	{
 		OnItemAdded.Broadcast(Definition->ItemTag, Added);
+		if (UGameEventSubsystem* Events = UGameEventSubsystem::Get(this))
+		{
+			Events->Broadcast(FGameEvent(RPGEventTags::ItemAdded(), Definition->ItemTag, Added));
+		}
+	}
 
 	return Added;
+}
+
+int32 UInventoryComponent::AddItemByTag(FGameplayTag ItemTag, int32 Count)
+{
+	const UItemRegistrySubsystem* Registry = UItemRegistrySubsystem::Get(this);
+	UItemDefinition* Definition = Registry ? Registry->FindItem(ItemTag) : nullptr;
+	if (!Definition)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("AddItemByTag: no item registered for tag %s"), *ItemTag.ToString());
+		return 0;
+	}
+	return AddItem(Definition, Count);
 }
 
 int32 UInventoryComponent::RemoveItem(FGameplayTag ItemTag, int32 Count)
@@ -97,7 +117,14 @@ int32 UInventoryComponent::RemoveItem(FGameplayTag ItemTag, int32 Count)
 	const int32 Removed = Count - Remaining;
 
 	if (Removed > 0)
+	{
 		OnItemRemoved.Broadcast(ItemTag, Removed);
+
+		if (UGameEventSubsystem* Events = UGameEventSubsystem::Get(this))
+		{
+			Events->Broadcast(FGameEvent(RPGEventTags::ItemRemoved(), ItemTag, Removed));
+		}
+	}
 
 	return Removed;
 }
