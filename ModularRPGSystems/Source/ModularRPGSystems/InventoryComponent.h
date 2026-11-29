@@ -65,6 +65,11 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Inventory")
 	FOnInventoryItemChanged OnItemRemoved;
 
+
+	TArray<FSavedInventoryEntry> GetSaveData() const;
+
+	void RestoreFromSaveData(const TArray<FSavedInventoryEntry>& Data);
+
 protected:
 	virtual void BeginPlay() override;
 

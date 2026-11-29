@@ -8,6 +8,7 @@
 #include "Engine/GameInstance.h"
 #include "GameFramework/Pawn.h"
 #include "Kismet/GameplayStatics.h"
+#include "QuestRegistrySubsystem.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogQuests, Log, All);
 
@@ -49,24 +50,7 @@ bool UQuestSubsystem::StartQuest(UQuestDefinition* Quest)
 	NewQuest.Progress.Init(0, Quest->Objectives.Num());
 	Quests.Add(NewQuest);
 
-	UGameInstance* GameInstance = GetGameInstance();
-	UGameEventSubsystem* Events = GameInstance ? GameInstance->GetSubsystem<UGameEventSubsystem>() : nullptr;
-	if (Events)
-	{
-		for (const UQuestObjective* Objective : Quest->Objectives)
-		{
-			if (!Objective)
-			{
-				continue;
-			}
-			const FGameplayTag Channel = Objective->GetEventChannel();
-			if (Channel.IsValid() && !Subscriptions.Contains(Channel))
-			{
-				Subscriptions.Add(Channel, Events->Subscribe(Channel,
-					FOnGameEvent::FDelegate::CreateUObject(this, &UQuestSubsystem::OnGameEvent)));
-			}
-		}
-	}
+	SubscribeToObjectiveChannels(Quest);
 
 	UE_LOG(LogQuests, Log, TEXT("Quest started: %s"), *Quest->QuestTag.ToString());
 	OnQuestStarted.Broadcast(Quest->QuestTag);
@@ -206,4 +190,81 @@ int32 UQuestSubsystem::GetObjectiveProgress(FGameplayTag QuestTag, int32 Objecti
 		return -1;
 	}
 	return Quests[Index].Progress[ObjectiveIndex];
+}
+
+void UQuestSubsystem::SubscribeToObjectiveChannels(const UQuestDefinition* Quest)
+{
+	UGameInstance* GameInstance = GetGameInstance();
+	UGameEventSubsystem* Events = GameInstance ? GameInstance->GetSubsystem<UGameEventSubsystem>() : nullptr;
+	if (!Events || !Quest)
+	{
+		return;
+	}
+
+	for (const UQuestObjective* Objective : Quest->Objectives)
+	{
+		if (!Objective)
+		{
+			continue;
+		}
+		const FGameplayTag Channel = Objective->GetEventChannel();
+		if (Channel.IsValid() && !Subscriptions.Contains(Channel))
+		{
+			Subscriptions.Add(Channel, Events->Subscribe(Channel,
+				FOnGameEvent::FDelegate::CreateUObject(this, &UQuestSubsystem::OnGameEvent)));
+		}
+	}
+}
+
+TArray<FSavedQuest> UQuestSubsystem::GetSaveData() const
+{
+	TArray<FSavedQuest> Result;
+	for (const FActiveQuest& Quest : Quests)
+	{
+		if (!Quest.Definition)
+		{
+			continue;
+		}
+		FSavedQuest Saved;
+		Saved.QuestTag = Quest.Definition->QuestTag;
+		Saved.Progress = Quest.Progress;
+		Saved.bCompleted = Quest.bCompleted;
+		Result.Add(Saved);
+	}
+	return Result;
+}
+
+void UQuestSubsystem::RestoreFromSaveData(const TArray<FSavedQuest>& Data)
+{
+	Quests.Empty();
+
+	const UQuestRegistrySubSystem* Registry = UQuestRegistrySubSystem::Get(this);
+	if (!Registry)
+	{
+		return;
+	}
+
+	for (const FSavedQuest& Saved : Data)
+	{
+		UQuestDefinition* Definition = Registry->FindQuest(Saved.QuestTag);
+		if (!Definition)
+		{
+			UE_LOG(LogQuests, Warning, TEXT("RestoreFromSaveData: no quest for tag %s, skipping"),
+				*Saved.QuestTag.ToString());
+			continue;
+		}
+
+		FActiveQuest Quest;
+		Quest.Definition = Definition;
+		Quest.bCompleted = Saved.bCompleted;
+		Quest.Progress = Saved.Progress;
+
+		Quest.Progress.SetNumZeroed(Definition->Objectives.Num());
+		Quests.Add(Quest);
+
+		if (!Quest.bCompleted)
+		{
+			SubscribeToObjectiveChannels(Definition);
+		}
+	}
 }

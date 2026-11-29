@@ -25,6 +25,21 @@ struct FActiveQuest
 	bool bCompleted = false;
 };
 
+USTRUCT()
+struct FSavedQuest
+{
+	GENERATED_BODY()
+
+	UPROPERTY()
+	FGameplayTag QuestTag;
+
+	UPROPERTY()
+	TArray<int32> Progress;
+
+	UPROPERTY()
+	bool bCompleted = false;
+};
+
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnQuestStarted, FGameplayTag, QuestTag);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_FourParams(FOnObjectiveProgressed, FGameplayTag, QuestTag, int32, ObjectiveIndex, int32, Progress, int32, Required);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnQuestCompleted, FGameplayTag, QuestTag);
@@ -59,11 +74,18 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Quests")
 	FOnQuestCompleted OnQuestCompleted;
 
+
+	TArray<FSavedQuest> GetSaveData() const;
+
+	void RestoreFromSaveData(const TArray<FSavedQuest>& Data);
+
 private:
 	void OnGameEvent(const FGameEvent& Event);
 	void CompleteQuest(int32 QuestIndex);
 	void GiveRewards(const UQuestDefinition* Quest);
 	int32 FindQuestIndex(FGameplayTag QuestTag) const;
+
+	void SubscribeToObjectiveChannels(const UQuestDefinition* Quest);
 
 	UPROPERTY()
 	TArray<FActiveQuest> Quests;

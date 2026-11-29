@@ -142,4 +142,49 @@ int32 UInventoryComponent::GetItemCount(FGameplayTag ItemTag) const
 	return Total;
 }
 
+TArray<FSavedInventoryEntry> UInventoryComponent::GetSaveData() const
+{
+	TArray<FSavedInventoryEntry> Result;
+	for (const FInventoryEntry& Entry : Entries)
+	{
+		if (Entry.Definition && Entry.Count > 0)
+		{
+			FSavedInventoryEntry Saved;
+			Saved.ItemTag = Entry.Definition->ItemTag;
+			Saved.Count = Entry.Count;
+			Result.Add(Saved);
+		}
+	}
+	return Result;
+}
 
+void UInventoryComponent::RestoreFromSaveData(const TArray<FSavedInventoryEntry>& Data)
+{
+	Entries.Empty();
+
+	const UItemRegistrySubsystem* Registry = UItemRegistrySubsystem::Get(this);
+	if (!Registry)
+	{
+		return;
+	}
+
+	for (const FSavedInventoryEntry& Saved : Data)
+	{
+		UItemDefinition* Definition = Registry->FindItem(Saved.ItemTag);
+		if (!Definition || Saved.Count <= 0)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("RestoreFromSaveData: skipping %s"), *Saved.ItemTag.ToString());
+			continue;
+		}
+		if (Entries.Num() >= MaxSlots)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("RestoreFromSaveData: out of slots, dropping %s"), *Saved.ItemTag.ToString());
+			break;
+		}
+
+		FInventoryEntry Entry;
+		Entry.Definition = Definition;
+		Entry.Count = FMath::Min(Saved.Count, FMath::Max(1, Definition->MaxStackSize));
+		Entries.Add(Entry);
+	}
+}
