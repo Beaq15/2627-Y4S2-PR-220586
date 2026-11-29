@@ -21,6 +21,18 @@ struct FInventoryEntry
 	int32 Count = 0;
 };
 
+USTRUCT(BlueprintType)
+struct FSavedInventoryEntry
+{
+	GENERATED_BODY()
+
+	UPROPERTY()
+	FGameplayTag ItemTag;
+
+	UPROPERTY()
+	int32 Count = 0;
+};
+
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnInventoryItemChanged, FGameplayTag, ItemTag, int32, Amount);
 
 
