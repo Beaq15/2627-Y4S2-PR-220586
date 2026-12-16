@@ -18,9 +18,6 @@ class MODULARRPGSYSTEMS_API URPGSaveGame : public USaveGame
 	
 public:
 	UPROPERTY()
-	int32 SaveVersion = 1;
-
-	UPROPERTY()
 	TArray<FSavedInventoryEntry> Inventory;
 
 	UPROPERTY()
