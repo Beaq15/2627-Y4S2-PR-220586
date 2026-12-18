@@ -78,6 +78,7 @@ public:
 	TArray<FSavedQuest> GetSaveData() const;
 
 	void RestoreFromSaveData(const TArray<FSavedQuest>& Data);
+	const TArray<FActiveQuest>& GetActiveQuests() const { return Quests; }
 
 private:
 	void OnGameEvent(const FGameEvent& Event);
