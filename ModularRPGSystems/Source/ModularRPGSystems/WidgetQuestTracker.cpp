@@ -19,6 +19,7 @@ void UWidgetQuestTracker::NativeConstruct()
 			Quests->OnQuestStarted.AddUniqueDynamic(this, &UWidgetQuestTracker::HandleQuestStarted);
 			Quests->OnObjectiveProgressed.AddUniqueDynamic(this, &UWidgetQuestTracker::HandleObjectiveProgressed);
 			Quests->OnQuestCompleted.AddUniqueDynamic(this, &UWidgetQuestTracker::HandleQuestCompleted);
+			Quests->OnQuestsRestored.AddUniqueDynamic(this, &UWidgetQuestTracker::HandleQuestsRestored);
 		}
 	}
 
@@ -34,6 +35,7 @@ void UWidgetQuestTracker::NativeDestruct()
 			Quests->OnQuestStarted.RemoveDynamic(this, &UWidgetQuestTracker::HandleQuestStarted);
 			Quests->OnObjectiveProgressed.RemoveDynamic(this, &UWidgetQuestTracker::HandleObjectiveProgressed);
 			Quests->OnQuestCompleted.RemoveDynamic(this, &UWidgetQuestTracker::HandleQuestCompleted);
+			Quests->OnQuestsRestored.RemoveDynamic(this, &UWidgetQuestTracker::HandleQuestsRestored);
 		}
 	}
 	Super::NativeDestruct();
@@ -71,3 +73,5 @@ void UWidgetQuestTracker::HandleQuestStarted(FGameplayTag QuestTag) { Refresh();
 void UWidgetQuestTracker::HandleObjectiveProgressed(FGameplayTag QuestTag, int32 ObjectiveIndex, int32 Progress, int32 Required) { Refresh(); }
 
 void UWidgetQuestTracker::HandleQuestCompleted(FGameplayTag QuestTag) { Refresh(); }
+
+void UWidgetQuestTracker::HandleQuestsRestored() { Refresh(); }

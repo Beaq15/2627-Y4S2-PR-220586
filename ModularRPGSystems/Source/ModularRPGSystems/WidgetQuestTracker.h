@@ -32,4 +32,7 @@ private:
 
 	UFUNCTION()
 	void HandleQuestCompleted(FGameplayTag QuestTag);
+
+	UFUNCTION()
+	void HandleQuestsRestored();
 };

@@ -165,6 +165,7 @@ void UInventoryComponent::RestoreFromSaveData(const TArray<FSavedInventoryEntry>
 	const UItemRegistrySubsystem* Registry = UItemRegistrySubsystem::Get(this);
 	if (!Registry)
 	{
+		OnInventoryRestored.Broadcast();
 		return;
 	}
 
@@ -187,4 +188,6 @@ void UInventoryComponent::RestoreFromSaveData(const TArray<FSavedInventoryEntry>
 		Entry.Count = FMath::Min(Saved.Count, FMath::Max(1, Definition->MaxStackSize));
 		Entries.Add(Entry);
 	}
+
+	OnInventoryRestored.Broadcast();
 }

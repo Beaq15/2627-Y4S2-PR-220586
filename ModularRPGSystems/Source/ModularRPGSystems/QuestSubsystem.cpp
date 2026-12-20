@@ -241,6 +241,7 @@ void UQuestSubsystem::RestoreFromSaveData(const TArray<FSavedQuest>& Data)
 	const UQuestRegistrySubSystem* Registry = UQuestRegistrySubSystem::Get(this);
 	if (!Registry)
 	{
+		OnQuestsRestored.Broadcast();
 		return;
 	}
 
@@ -267,4 +268,5 @@ void UQuestSubsystem::RestoreFromSaveData(const TArray<FSavedQuest>& Data)
 			SubscribeToObjectiveChannels(Definition);
 		}
 	}
+	OnQuestsRestored.Broadcast();
 }

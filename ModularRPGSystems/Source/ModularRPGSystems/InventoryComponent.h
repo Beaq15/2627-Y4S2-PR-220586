@@ -34,6 +34,7 @@ struct FSavedInventoryEntry
 };
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnInventoryItemChanged, FGameplayTag, ItemTag, int32, Amount);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnInventoryRestored);
 
 
 UCLASS( ClassGroup=(Custom), meta=(BlueprintSpawnableComponent) )
@@ -64,6 +65,9 @@ public:
 
 	UPROPERTY(BlueprintAssignable, Category = "Inventory")
 	FOnInventoryItemChanged OnItemRemoved;
+
+	UPROPERTY(BlueprintAssignable)
+	FOnInventoryRestored OnInventoryRestored;
 
 
 	TArray<FSavedInventoryEntry> GetSaveData() const;

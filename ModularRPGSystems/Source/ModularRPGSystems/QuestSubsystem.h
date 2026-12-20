@@ -43,6 +43,7 @@ struct FSavedQuest
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnQuestStarted, FGameplayTag, QuestTag);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_FourParams(FOnObjectiveProgressed, FGameplayTag, QuestTag, int32, ObjectiveIndex, int32, Progress, int32, Required);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnQuestCompleted, FGameplayTag, QuestTag);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnQuestsRestored);
 
 UCLASS()
 class MODULARRPGSYSTEMS_API UQuestSubsystem : public UGameInstanceSubsystem
@@ -73,6 +74,9 @@ public:
 
 	UPROPERTY(BlueprintAssignable, Category = "Quests")
 	FOnQuestCompleted OnQuestCompleted;
+
+	UPROPERTY(BlueprintAssignable, Category = "Quests")
+	FOnQuestsRestored OnQuestsRestored;
 
 
 	TArray<FSavedQuest> GetSaveData() const;
