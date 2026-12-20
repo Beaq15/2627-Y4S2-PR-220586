@@ -1,0 +1,26 @@
+// Fill out your copyright notice in the Description page of Project Settings.
+
+
+#include "WidgetInventorySlot.h"
+#include "InventoryComponent.h"
+#include "ItemDefinition.h"
+#include "Components/Image.h"
+#include "Components/TextBlock.h"
+
+void UWidgetInventorySlot::SetEntry(const FInventoryEntry& Entry)
+{
+	if (!Entry.Definition) return;
+
+	if (IconImage)
+	{
+		if (UTexture2D* Icon = Entry.Definition->Icon.LoadSynchronous())
+		{
+			IconImage->SetBrushFromTexture(Icon);
+		}
+	}
+	if (CountText)
+	{
+		CountText->SetText(FText::AsNumber(Entry.Count));
+		CountText->SetVisibility(Entry.Count > 1 ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+	}
+}
