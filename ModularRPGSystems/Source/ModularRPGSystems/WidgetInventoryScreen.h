@@ -3,14 +3,14 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "CommonActivatableWidget.h"
+#include "WidgetMenuScreenBase.h"
 #include "WidgetInventoryScreen.generated.h"
 
 class UUniformGridPanel;
 class UWidgetInventorySlot;
 
 UCLASS(Abstract)
-class MODULARRPGSYSTEMS_API UWidgetInventoryScreen : public UCommonActivatableWidget
+class MODULARRPGSYSTEMS_API UWidgetInventoryScreen : public UWidgetMenuScreenBase
 {
 	GENERATED_BODY()
 	
