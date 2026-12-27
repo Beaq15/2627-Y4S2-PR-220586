@@ -36,4 +36,8 @@ protected:
 private:
 	void Rebuild();
 	void ShowDetails(const FInventoryEntry& Entry);
+
+	void HandleSlotFocused(const FInventoryEntry& Entry, UWidgetInventorySlot* FocusedSlot);
+
+	TWeakObjectPtr<UWidgetInventorySlot> SelectedSlot;
 };

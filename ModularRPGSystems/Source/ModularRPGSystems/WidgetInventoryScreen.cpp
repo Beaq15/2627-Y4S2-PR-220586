@@ -20,6 +20,7 @@ void UWidgetInventoryScreen::Rebuild()
 {
 	if (!SlotGrid || !SlotWidgetClass) return;
 	SlotGrid->ClearChildren();
+	SelectedSlot = nullptr;
 
 	const APawn* Pawn = GetOwningPlayerPawn();
 	const UInventoryComponent* Inventory = Pawn ? Pawn->FindComponentByClass<UInventoryComponent>() : nullptr;
@@ -32,22 +33,25 @@ void UWidgetInventoryScreen::Rebuild()
 	FInventoryEntry FirstEntry;
 	bool bHasFirst = false;
 	int32 Index = 0;
+	UWidgetInventorySlot* FirstSlot = nullptr;
 	for (const FInventoryEntry& Entry : Inventory->GetEntries())
 	{
+		UWidgetInventorySlot* SlotWidget = CreateWidget<UWidgetInventorySlot>(this, SlotWidgetClass);
 		if (!bHasFirst)
 		{
 			FirstEntry = Entry;
+			FirstSlot = SlotWidget;
 			bHasFirst = true;
 		}
 
-		UWidgetInventorySlot* SlotWidget = CreateWidget<UWidgetInventorySlot>(this, SlotWidgetClass);
 		SlotWidget->SetEntry(Entry);
-		SlotWidget->OnSlotFocused.BindUObject(this, &UWidgetInventoryScreen::ShowDetails);
+		SlotWidget->OnSlotFocused.BindUObject(this, &UWidgetInventoryScreen::HandleSlotFocused, SlotWidget);
 		SlotGrid->AddChildToUniformGrid(SlotWidget, Index / Columns, Index % Columns);
 		++Index;
 	}
 
-	ShowDetails(bHasFirst ? FirstEntry : FInventoryEntry());
+	if (bHasFirst) { HandleSlotFocused(FirstEntry, FirstSlot); }
+	else { ShowDetails(FInventoryEntry()); }
 }
 
 UWidget* UWidgetInventoryScreen::NativeGetDesiredFocusTarget() const
@@ -85,4 +89,21 @@ void UWidgetInventoryScreen::ShowDetails(const FInventoryEntry& Entry)
 		Text += TEXT("\n\n") + Def->Description.ToString();
 	}
 	DetailsText->SetText(FText::FromString(Text));
+}
+
+void UWidgetInventoryScreen::HandleSlotFocused(const FInventoryEntry& Entry, UWidgetInventorySlot* FocusedSlot)
+{
+	if (UWidgetInventorySlot* Previous = SelectedSlot.Get())
+	{
+		if (Previous != FocusedSlot)
+		{
+			Previous->SetIsSelected(false, false);
+		}
+	}
+	SelectedSlot = FocusedSlot;
+	if (FocusedSlot)
+	{
+		FocusedSlot->SetIsSelected(true, false);
+	}
+	ShowDetails(Entry);
 }
