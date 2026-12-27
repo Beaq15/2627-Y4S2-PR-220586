@@ -9,6 +9,8 @@
 
 void UWidgetInventorySlot::SetEntry(const FInventoryEntry& Entry)
 {
+	CurrentEntry = Entry;
+
 	if (!Entry.Definition) return;
 
 	if (IconImage)
@@ -23,4 +25,16 @@ void UWidgetInventorySlot::SetEntry(const FInventoryEntry& Entry)
 		CountText->SetText(FText::AsNumber(Entry.Count));
 		CountText->SetVisibility(Entry.Count > 1 ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
 	}
+}
+
+void UWidgetInventorySlot::NativeOnHovered()
+{
+	Super::NativeOnHovered();
+	OnSlotFocused.ExecuteIfBound(CurrentEntry);
+}
+
+void UWidgetInventorySlot::NativeOnAddedToFocusPath(const FFocusEvent& InFocusEvent)
+{
+	Super::NativeOnAddedToFocusPath(InFocusEvent);
+	OnSlotFocused.ExecuteIfBound(CurrentEntry);
 }

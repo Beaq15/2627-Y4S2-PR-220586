@@ -4,10 +4,12 @@
 
 #include "CoreMinimal.h"
 #include "WidgetMenuScreenBase.h"
+#include "InventoryComponent.h"
 #include "WidgetInventoryScreen.generated.h"
 
 class UUniformGridPanel;
 class UWidgetInventorySlot;
+class UTextBlock;
 
 UCLASS(Abstract)
 class MODULARRPGSYSTEMS_API UWidgetInventoryScreen : public UWidgetMenuScreenBase
@@ -28,6 +30,10 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Inventory", meta = (ClampMin = "1"))
 	int32 Columns = 5;
 
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UTextBlock> DetailsText;
+
 private:
 	void Rebuild();
+	void ShowDetails(const FInventoryEntry& Entry);
 };
