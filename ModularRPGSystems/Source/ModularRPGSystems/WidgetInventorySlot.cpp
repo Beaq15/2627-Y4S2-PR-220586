@@ -27,6 +27,13 @@ void UWidgetInventorySlot::SetEntry(const FInventoryEntry& Entry)
 	}
 }
 
+void UWidgetInventorySlot::SetEmpty()
+{
+	CurrentEntry = FInventoryEntry();
+	if (IconImage) { IconImage->SetVisibility(ESlateVisibility::Hidden); }
+	if (CountText) { CountText->SetVisibility(ESlateVisibility::Collapsed); }
+}
+
 void UWidgetInventorySlot::NativeOnHovered()
 {
 	Super::NativeOnHovered();

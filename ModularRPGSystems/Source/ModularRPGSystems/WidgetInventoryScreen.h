@@ -28,10 +28,13 @@ protected:
 	TSubclassOf<UWidgetInventorySlot> SlotWidgetClass;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Inventory", meta = (ClampMin = "1"))
-	int32 Columns = 5;
+	int32 Columns = 7;
 
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> DetailsText;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Inventory", meta = (ClampMin = "1"))
+	int32 SlotCount = 35;
 
 private:
 	void Rebuild();

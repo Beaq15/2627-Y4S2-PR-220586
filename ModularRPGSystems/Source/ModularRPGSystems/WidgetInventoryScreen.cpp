@@ -30,28 +30,51 @@ void UWidgetInventoryScreen::Rebuild()
 		return;
 	}
 
-	FInventoryEntry FirstEntry;
-	bool bHasFirst = false;
-	int32 Index = 0;
+	const TArray<FInventoryEntry> Entries = Inventory->GetEntries();
+
+	// Never fewer cells than items, and always full rows
+	const int32 SafeColumns = FMath::Max(Columns, 1);
+	const int32 Total = FMath::Max(SlotCount, Entries.Num());
+	const int32 Cells = FMath::DivideAndRoundUp(Total, SafeColumns) * SafeColumns;
+
 	UWidgetInventorySlot* FirstSlot = nullptr;
-	for (const FInventoryEntry& Entry : Inventory->GetEntries())
+	FInventoryEntry FirstEntry;
+
+	for (int32 i = 0; i < Cells; ++i)
 	{
 		UWidgetInventorySlot* SlotWidget = CreateWidget<UWidgetInventorySlot>(this, SlotWidgetClass);
-		if (!bHasFirst)
+		if (!SlotWidget) continue;
+
+		if (Entries.IsValidIndex(i))
 		{
-			FirstEntry = Entry;
-			FirstSlot = SlotWidget;
-			bHasFirst = true;
+			SlotWidget->SetEntry(Entries[i]);
+		}
+		else
+		{
+			SlotWidget->SetEmpty();
 		}
 
-		SlotWidget->SetEntry(Entry);
+		if (!FirstSlot)
+		{
+			FirstSlot = SlotWidget;
+			if (Entries.IsValidIndex(0))
+			{
+				FirstEntry = Entries[0];
+			}
+		}
+
 		SlotWidget->OnSlotFocused.BindUObject(this, &UWidgetInventoryScreen::HandleSlotFocused, SlotWidget);
-		SlotGrid->AddChildToUniformGrid(SlotWidget, Index / Columns, Index % Columns);
-		++Index;
+		SlotGrid->AddChildToUniformGrid(SlotWidget, i / SafeColumns, i % SafeColumns);
 	}
 
-	if (bHasFirst) { HandleSlotFocused(FirstEntry, FirstSlot); }
-	else { ShowDetails(FInventoryEntry()); }
+	if (FirstSlot)
+	{
+		HandleSlotFocused(FirstEntry, FirstSlot);
+	}
+	else
+	{
+		ShowDetails(FInventoryEntry());
+	}
 }
 
 UWidget* UWidgetInventoryScreen::NativeGetDesiredFocusTarget() const
@@ -70,7 +93,7 @@ void UWidgetInventoryScreen::ShowDetails(const FInventoryEntry& Entry)
 
 	if (!Entry.Definition)
 	{
-		DetailsText->SetText(FText::FromString(TEXT("Inventory is empty.")));
+		DetailsText->SetText(FText::FromString(TEXT("Empty slot")));
 		return;
 	}
 

@@ -19,6 +19,7 @@ class MODULARRPGSYSTEMS_API UWidgetInventorySlot : public UCommonButtonBase
 	
 public:
 	void SetEntry(const FInventoryEntry& Entry);
+	void SetEmpty();
 
 	FOnInventorySlotFocused OnSlotFocused;
 
