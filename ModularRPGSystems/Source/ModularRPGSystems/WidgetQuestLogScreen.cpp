@@ -24,19 +24,21 @@ void UWidgetQuestLogScreen::Rebuild()
 {
 	if (!QuestList || !DetailsText || !EntryClass) return;
 	QuestList->ClearChildren();
+	SelectedEntry = nullptr;
 
 	UGameInstance* GI = GetGameInstance();
 	const UQuestSubsystem* Quests = GI ? GI->GetSubsystem<UQuestSubsystem>() : nullptr;
 	if (!Quests) return;
 
 	FGameplayTag FirstTag;
+	UWidgetQuestEntry* FirstEntry = nullptr;
 	for (const FActiveQuest& Quest : Quests->GetActiveQuests())
 	{
 		if (!Quest.Definition) continue;
 
 		UWidgetQuestEntry* Entry = CreateWidget<UWidgetQuestEntry>(this, EntryClass);
 		Entry->SetQuest(Quest);
-		Entry->OnEntryFocused.BindUObject(this, &UWidgetQuestLogScreen::ShowDetails);
+		Entry->OnEntryFocused.BindUObject(this, &UWidgetQuestLogScreen::HandleEntryFocused, Entry);
 
 		if (UVerticalBoxSlot* BoxSlot = QuestList->AddChildToVerticalBox(Entry))
 		{
@@ -46,12 +48,13 @@ void UWidgetQuestLogScreen::Rebuild()
 		if (!FirstTag.IsValid())
 		{
 			FirstTag = Quest.Definition->QuestTag;
+			FirstEntry = Entry;
 		}
 	}
 
 	if (FirstTag.IsValid())
-	{
-		ShowDetails(FirstTag);
+	{ 
+		HandleEntryFocused(FirstTag, FirstEntry);
 	}
 	else
 	{
@@ -117,4 +120,21 @@ UWidget* UWidgetQuestLogScreen::NativeGetDesiredFocusTarget() const
 TOptional<FUIInputConfig> UWidgetQuestLogScreen::GetDesiredInputConfig() const
 {
 	return FUIInputConfig(ECommonInputMode::Menu, EMouseCaptureMode::NoCapture);
+}
+
+void UWidgetQuestLogScreen::HandleEntryFocused(const FGameplayTag& QuestTag, UWidgetQuestEntry* FocusedEntry)
+{
+	if (UWidgetQuestEntry* Previous = SelectedEntry.Get())
+	{
+		if (Previous != FocusedEntry)
+		{
+			Previous->SetIsSelected(false, false);
+		}
+	}
+	SelectedEntry = FocusedEntry;
+	if (FocusedEntry)
+	{
+		FocusedEntry->SetIsSelected(true, false);
+	}
+	ShowDetails(QuestTag);
 }

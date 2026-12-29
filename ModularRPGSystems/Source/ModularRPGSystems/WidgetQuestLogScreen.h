@@ -36,4 +36,8 @@ protected:
 private:
 	void Rebuild();
 	void ShowDetails(const FGameplayTag& QuestTag);
+
+	void HandleEntryFocused(const FGameplayTag& QuestTag, UWidgetQuestEntry* FocusedEntry);
+
+	TWeakObjectPtr<UWidgetQuestEntry> SelectedEntry;
 };
