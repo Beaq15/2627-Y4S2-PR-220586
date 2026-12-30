@@ -19,6 +19,7 @@ class MODULARRPGSYSTEMS_API UWidgetInventoryScreen : public UWidgetMenuScreenBas
 protected:
 	virtual void NativeOnActivated() override;
 	virtual UWidget* NativeGetDesiredFocusTarget() const override;
+	virtual void NativeOnDeactivated() override;
 	virtual TOptional<FUIInputConfig> GetDesiredInputConfig() const override;
 
 	UPROPERTY(meta = (BindWidget))
@@ -33,8 +34,8 @@ protected:
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UTextBlock> DetailsText;
 
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Inventory", meta = (ClampMin = "1"))
-	int32 SlotCount = 35;
+	UPROPERTY(meta = (BindWidgetOptional)) 
+	TObjectPtr<UWidgetInventorySlot> HeldSlot;
 
 private:
 	void Rebuild();
@@ -43,4 +44,13 @@ private:
 	void HandleSlotFocused(const FInventoryEntry& Entry, UWidgetInventorySlot* FocusedSlot);
 
 	TWeakObjectPtr<UWidgetInventorySlot> SelectedSlot;
+
+	void HandleSlotClicked(UWidgetInventorySlot* ClickedSlot);
+
+	UFUNCTION()
+	void HandleHeldChanged();
+
+	void RefreshAfterChange();
+
+	int32 SelectedIndex = 0;
 };

@@ -35,7 +35,7 @@ struct FSavedInventoryEntry
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FOnInventoryItemChanged, FGameplayTag, ItemTag, int32, Amount);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnInventoryRestored);
-
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnHeldChanged);
 
 UCLASS( ClassGroup=(Custom), meta=(BlueprintSpawnableComponent) )
 class MODULARRPGSYSTEMS_API UInventoryComponent : public UActorComponent
@@ -69,6 +69,21 @@ public:
 	UPROPERTY(BlueprintAssignable)
 	FOnInventoryRestored OnInventoryRestored;
 
+	UPROPERTY(BlueprintAssignable, Category = "Inventory")
+	FOnHeldChanged OnHeldChanged;
+
+	const FInventoryEntry& GetHeldEntry() const { return HeldEntry; }
+	bool HasHeldItem() const { return HeldEntry.Definition != nullptr && HeldEntry.Count > 0; }
+	int32 GetMaxSlots() const { return MaxSlots; }
+
+	UFUNCTION(BlueprintCallable, Category = "Inventory")
+	bool EquipFromEntryIndex(int32 Index);
+
+	UFUNCTION(BlueprintCallable, Category = "Inventory")
+	bool UnequipHeld();
+
+	FSavedInventoryEntry GetHeldSaveData() const;
+	void RestoreHeldFromSaveData(const FSavedInventoryEntry& Saved);
 
 	TArray<FSavedInventoryEntry> GetSaveData() const;
 
@@ -78,10 +93,15 @@ protected:
 	virtual void BeginPlay() override;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Inventory", meta = (ClampMin = "1"))
-	int32 MaxSlots = 20;
+	int32 MaxSlots = 35;
 
 private:
 	UPROPERTY(VisibleAnywhere)
 	TArray<FInventoryEntry> Entries;
 		
+	UPROPERTY(VisibleAnywhere)
+	FInventoryEntry HeldEntry;
+
+	bool CanStore(const UItemDefinition* Definition) const;
+	void StoreSilently(UItemDefinition* Definition, int32 Count);
 };

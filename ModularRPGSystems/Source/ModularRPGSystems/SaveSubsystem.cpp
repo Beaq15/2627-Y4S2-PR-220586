@@ -52,6 +52,7 @@ URPGSaveGame* USaveSubsystem::CaptureState(UInventoryComponent* Inventory) const
 	}
 
 	Save->Inventory = Inventory->GetSaveData();
+	Save->HeldItem = Inventory->GetHeldSaveData();
 	Save->Quests = QuestSystem->GetSaveData();
 	return Save;
 }
@@ -79,6 +80,7 @@ bool USaveSubsystem::ApplyState(const URPGSaveGame* Save, UInventoryComponent* I
 	}
 
 	Inventory->RestoreFromSaveData(Save->Inventory);
+	Inventory->RestoreHeldFromSaveData(Save->HeldItem);
 	QuestSystem->RestoreFromSaveData(Save->Quests);
 
 	UE_LOG(LogSaveSystem, Log, TEXT("Restored %d inventory entries and %d quests"),

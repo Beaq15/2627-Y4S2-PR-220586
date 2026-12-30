@@ -191,3 +191,136 @@ void UInventoryComponent::RestoreFromSaveData(const TArray<FSavedInventoryEntry>
 
 	OnInventoryRestored.Broadcast();
 }
+
+bool UInventoryComponent::CanStore(const UItemDefinition* Definition) const
+{
+	if (!Definition) return false;
+
+	for (const FInventoryEntry& Entry : Entries)
+	{
+		if (Entry.Definition && Entry.Definition->ItemTag == Definition->ItemTag
+			&& Entry.Count < Definition->MaxStackSize)
+		{
+			return true;
+		}
+	}
+	return Entries.Num() < MaxSlots;
+}
+
+void UInventoryComponent::StoreSilently(UItemDefinition* Definition, int32 Count)
+{
+	int32 Remaining = Count;
+	for (FInventoryEntry& Entry : Entries)
+	{
+		if (Remaining <= 0) break;
+		if (Entry.Definition && Entry.Definition->ItemTag == Definition->ItemTag)
+		{
+			const int32 ToAdd = FMath::Min(Definition->MaxStackSize - Entry.Count, Remaining);
+			if (ToAdd > 0)
+			{
+				Entry.Count += ToAdd;
+				Remaining -= ToAdd;
+			}
+		}
+	}
+	while (Remaining > 0 && Entries.Num() < MaxSlots)
+	{
+		FInventoryEntry NewEntry;
+		NewEntry.Definition = Definition;
+		NewEntry.Count = FMath::Min(Definition->MaxStackSize, Remaining);
+		Remaining -= NewEntry.Count;
+		Entries.Add(NewEntry);
+	}
+}
+
+bool UInventoryComponent::EquipFromEntryIndex(int32 Index)
+{
+	if (!Entries.IsValidIndex(Index)) return false;
+
+	UItemDefinition* NewDefinition = Entries[Index].Definition;
+	if (!NewDefinition || Entries[Index].Count <= 0) return false;
+
+	const bool bHadHeld = HasHeldItem();
+	UItemDefinition* OldDefinition = HeldEntry.Definition;
+	const bool bWillFreeSlot = Entries[Index].Count == 1;
+
+	if (bHadHeld && !bWillFreeSlot && !CanStore(OldDefinition))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("EquipFromEntryIndex: no room to swap the held item back"));
+		return false;
+	}
+
+	Entries[Index].Count -= 1;
+	if (Entries[Index].Count <= 0)
+	{
+		Entries.RemoveAt(Index);
+	}
+
+	HeldEntry.Definition = NewDefinition;
+	HeldEntry.Count = 1;
+
+	if (bHadHeld)
+	{
+		if (bWillFreeSlot)
+		{
+			FInventoryEntry Back;
+			Back.Definition = OldDefinition;
+			Back.Count = 1;
+			Entries.Insert(Back, Index);
+		}
+		else
+		{
+			StoreSilently(OldDefinition, 1);
+		}
+	}
+
+	OnHeldChanged.Broadcast();
+	return true;
+}
+
+bool UInventoryComponent::UnequipHeld()
+{
+	if (!HasHeldItem()) return false;
+	if (!CanStore(HeldEntry.Definition))
+	{
+		UE_LOG(LogTemp, Warning, TEXT("UnequipHeld: the inventory is full"));
+		return false;
+	}
+
+	StoreSilently(HeldEntry.Definition, HeldEntry.Count);
+	HeldEntry = FInventoryEntry();
+	OnHeldChanged.Broadcast();
+	return true;
+}
+
+FSavedInventoryEntry UInventoryComponent::GetHeldSaveData() const
+{
+	FSavedInventoryEntry Saved;
+	if (HasHeldItem())
+	{
+		Saved.ItemTag = HeldEntry.Definition->ItemTag;
+		Saved.Count = HeldEntry.Count;
+	}
+	return Saved;
+}
+
+void UInventoryComponent::RestoreHeldFromSaveData(const FSavedInventoryEntry& Saved)
+{
+	HeldEntry = FInventoryEntry();
+
+	if (Saved.ItemTag.IsValid() && Saved.Count > 0)
+	{
+		const UItemRegistrySubsystem* Registry = UItemRegistrySubsystem::Get(this);
+		if (UItemDefinition* Definition = Registry ? Registry->FindItem(Saved.ItemTag) : nullptr)
+		{
+			HeldEntry.Definition = Definition;
+			HeldEntry.Count = 1;
+		}
+		else
+		{
+			UE_LOG(LogTemp, Warning, TEXT("RestoreHeldFromSaveData: skipping %s"), *Saved.ItemTag.ToString());
+		}
+	}
+
+	OnHeldChanged.Broadcast();
+}

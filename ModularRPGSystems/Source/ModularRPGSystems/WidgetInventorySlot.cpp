@@ -11,13 +11,22 @@ void UWidgetInventorySlot::SetEntry(const FInventoryEntry& Entry)
 {
 	CurrentEntry = Entry;
 
-	if (!Entry.Definition) return;
+	if (!Entry.Definition)
+	{
+		SetEmpty();
+		return;
+	}
 
 	if (IconImage)
 	{
 		if (UTexture2D* Icon = Entry.Definition->Icon.LoadSynchronous())
 		{
 			IconImage->SetBrushFromTexture(Icon);
+			IconImage->SetVisibility(ESlateVisibility::HitTestInvisible);
+		}
+		else
+		{
+			IconImage->SetVisibility(ESlateVisibility::Hidden);
 		}
 	}
 	if (CountText)
@@ -44,4 +53,10 @@ void UWidgetInventorySlot::NativeOnAddedToFocusPath(const FFocusEvent& InFocusEv
 {
 	Super::NativeOnAddedToFocusPath(InFocusEvent);
 	OnSlotFocused.ExecuteIfBound(CurrentEntry);
+}
+
+void UWidgetInventorySlot::NativeOnClicked()
+{
+	Super::NativeOnClicked();
+	OnSlotClicked.ExecuteIfBound(this);
 }

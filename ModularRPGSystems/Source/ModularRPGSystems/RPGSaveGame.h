@@ -21,5 +21,8 @@ public:
 	TArray<FSavedInventoryEntry> Inventory;
 
 	UPROPERTY()
+	FSavedInventoryEntry HeldItem;
+
+	UPROPERTY()
 	TArray<FSavedQuest> Quests;
 };
